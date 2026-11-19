@@ -23,10 +23,6 @@ jobs:
 
       - name: Install Playwright
         run: |
-<<<<<<< HEAD
-          # 請將下方網址替換成您的 Streamlit 網頁真實 URL
-          curl -I https://ltgblqrrt.streamlit.app/
-=======
           npm install playwright@1.55.0
           npx playwright install --with-deps chromium
 
@@ -83,7 +79,6 @@ jobs:
           });
           EOF
 
->>>>>>> ea9233df0e5def5de220b17357e6cb6314f60864
 
 
 
@@ -94,7 +89,3 @@ jobs:
 
 
 
-<<<<<<< HEAD
-          
-=======
->>>>>>> ea9233df0e5def5de220b17357e6cb6314f60864
