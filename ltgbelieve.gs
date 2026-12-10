@@ -571,10 +571,16 @@ function doGet(e) {
         throw new Error("找不到此收據的 PDF。");
       }
       var safePdfUrl = escapeHtmlAttribute(pdfUrl);
+      var scriptPdfUrl = JSON.stringify(pdfUrl).replace(/</g, "\\u003c");
       return HtmlService.createHtmlOutput(
-        '<!doctype html><meta charset="utf-8">' +
-        '<meta http-equiv="refresh" content="0;url=' + safePdfUrl + '">' +
-        '<p><a href="' + safePdfUrl + '">開啟收據 PDF</a></p>'
+        '<!doctype html><html><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>開啟龍天宮收據</title></head><body>' +
+        '<p>正在以整頁開啟龍天宮收據 PDF；若沒有自動開啟，' +
+        '<a target="_top" rel="noopener" href="' + safePdfUrl +
+        '">請點此查看 PDF</a>。</p>' +
+        '<script>window.top.location.replace(' + scriptPdfUrl +
+        ');</script></body></html>'
       );
     }
     var sheet = getBelieverSheet();
