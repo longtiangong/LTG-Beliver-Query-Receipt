@@ -2,6 +2,7 @@ from io import BytesIO
 
 import qrcode
 from reportlab.lib.pagesizes import A5
+from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
@@ -49,10 +50,10 @@ def build_receipt_display_fields(receipt):
 def create_receipt_qr(pdf_url):
     """Create a QR PNG that opens the receipt."""
     qr = qrcode.QRCode(
-        version=None,
+        version=8,
         error_correction=qrcode.constants.ERROR_CORRECT_M,
         box_size=4,
-        border=2,
+        border=4,
     )
     qr.add_data(pdf_url)
     qr.make(fit=True)
@@ -73,7 +74,7 @@ def create_receipt_pdf(receipt):
     qr_image = ImageReader(
         BytesIO(create_receipt_qr(receipt["QR連結"]))
     )
-    qr_size = 48
+    qr_size = 34 * mm
 
     copy_height = (page_height - margin * 2 - 12) / 2
     for copy_index, title in enumerate(("收執聯", "存根聯")):

@@ -13,6 +13,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from reportlab.lib.pagesizes import A5
+from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.lib.utils import ImageReader
@@ -682,10 +683,10 @@ def save_receipt_record(receipt, pdf_bytes):
 def create_receipt_qr(pdf_url):
     """在本機產生可開啟收據 PDF 的 QR PNG"""
     qr = qrcode.QRCode(
-        version=None,
+        version=8,
         error_correction=qrcode.constants.ERROR_CORRECT_M,
         box_size=4,
-        border=2,
+        border=4,
     )
     qr.add_data(pdf_url)
     qr.make(fit=True)
@@ -706,7 +707,7 @@ def create_receipt_pdf(receipt):
     qr_image = ImageReader(
         BytesIO(create_receipt_qr(receipt["QR連結"]))
     )
-    qr_size = 48
+    qr_size = 34 * mm
 
     copy_height = (page_height - margin * 2 - 12) / 2
     for copy_index, title in enumerate(("收執聯", "存根聯")):
@@ -826,7 +827,7 @@ def render_receipt_preview(receipt, qr_bytes, receipt_type):
             .copy-content {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; }}
             .receipt-fields {{ min-width: 0; flex: 1; }}
             .receipt-copy p {{ margin: 3px 0; font-size: .82em; line-height: 1.15; overflow-wrap: anywhere; }}
-            .qr-code {{ width: 68px; height: 68px; flex: 0 0 68px; }}
+            .qr-code {{ width: 128px; height: 128px; flex: 0 0 128px; }}
             .signature {{ position: absolute; right: 16px; bottom: 10px; left: 16px; display: flex; justify-content: space-between; align-items: flex-end; font-size: .78em; }}
             .seal {{ display: flex; width: 64px; height: 64px; align-items: center; justify-content: center; border: 3px double #B22222; color: #B22222; font-size: 13px; font-weight: bold; text-align: center; }}
             .cut-line {{ border-top: 2px dashed #8B0000; color: #8B0000; font-size: .75em; text-align: center; }}
@@ -840,7 +841,7 @@ def render_receipt_preview(receipt, qr_bytes, receipt_type):
                 .receipt-copy p {{ margin: 1px 0; font-size: 7.5pt; line-height: 1.1; }}
                 .receipt-copy .signature {{ right: 12px; bottom: 8px; left: 12px; }}
                 .receipt-copy .seal {{ width: 58px; height: 58px; }}
-                .qr-code {{ width: 62px; height: 62px; flex-basis: 62px; }}
+                .qr-code {{ width: 34mm; height: 34mm; flex-basis: 34mm; }}
                 .print-button {{ display: none; }}
             }}
         </style>
