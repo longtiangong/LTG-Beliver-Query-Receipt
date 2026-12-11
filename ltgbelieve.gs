@@ -81,8 +81,12 @@ function getFinanceSpreadsheet() {
   return SpreadsheetApp.openById(FINANCE_SPREADSHEET_ID);
 }
 
-function getFinanceOptions(sheetName, incomeOptions) {
-  var sheet = getFinanceSpreadsheet().getSheetByName(sheetName);
+function getFinanceOptions(sheetName, incomeOptions, categorySheetId) {
+  if (typeof categorySheetId !== "string" || !categorySheetId.trim()) {
+    throw new Error("缺少科目工作表的 Google Sheet ID。");
+  }
+  var spreadsheet = SpreadsheetApp.openById(categorySheetId.trim());
+  var sheet = spreadsheet.getSheetByName(sheetName);
   if (!sheet) {
     throw new Error('找不到工作表「' + sheetName + '」。');
   }
@@ -347,8 +351,12 @@ function getReceiptRecords() {
   });
 }
 
-function getReceiptOptions() {
-  return getFinanceOptions(INCOME_OPTIONS_SHEET_NAME, true);
+function getReceiptOptions(categorySheetId) {
+  return getFinanceOptions(
+    INCOME_OPTIONS_SHEET_NAME,
+    true,
+    categorySheetId
+  );
 }
 
 function saveReceiptRecord(receipt, pdfBase64, receiptPdfFolderId) {
@@ -638,7 +646,7 @@ function doPost(e) {
       }
       return jsonOutput({
         status: "success",
-        options: getReceiptOptions()
+        options: getReceiptOptions(contents.categorySheetId)
       });
     }
     if (contents.action === "listExpenseOptions") {
@@ -647,7 +655,11 @@ function doPost(e) {
       }
       return jsonOutput({
         status: "success",
-        options: getFinanceOptions(EXPENSE_OPTIONS_SHEET_NAME, false)
+        options: getFinanceOptions(
+          EXPENSE_OPTIONS_SHEET_NAME,
+          false,
+          contents.categorySheetId
+        )
       });
     }
     if (contents.action === "listFinanceRecords") {

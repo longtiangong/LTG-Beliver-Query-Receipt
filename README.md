@@ -142,3 +142,14 @@ PDF連結網路和google表單都要有
 *這段文字會變斜體* 或 _這段文字會變斜體_
 ***這段文字又粗又斜***
 ~~這段文字已被劃掉~~
+
+## Streamlit 設定
+
+在 `.streamlit/secrets.toml` 設定收入與支出科目各自的 Google 試算表 ID：
+
+```toml
+SHEET_INCOME_CATEGORY_ID = "收入科目試算表 ID"
+SHEET_EXPENSE_CATEGORY_ID = "支出科目試算表 ID"
+```
+
+收入科目試算表需包含「收入科目金額」工作表，支出科目試算表需包含「支出科目」工作表；兩者欄位皆需包含「科目」、「規格」及「金額(元)」。

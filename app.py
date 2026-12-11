@@ -48,31 +48,22 @@ if not st.session_state.authenticated:
 GAS_URL = st.secrets.get("GAS_URL", "")
 GAS_API_KEY = st.secrets.get("GAS_API_KEY", "")
 RECEIPT_PDF_FOLDER_ID = st.secrets.get("RECEIPT_PDF_FOLDER_ID", "")
-
-INCOME_CATEGORIES = {
-    "法會進香報名": (
-        "祭改",
-        "光明燈",
-        "太歲",
-        "年斗",
-        "五大主斗",
-        "補運",
-        "補財庫",
-        "普度",
-        "點油燈",
-    ),
-    "添油香奉獻": ("添油香", "奉獻", "其他"),
-}
-EXPENSE_CATEGORIES = (
-    "法會支出",
-    "友宮拜訪支出",
-    "平時常態支出",
-    "雜項支出",
-)
+SHEET_INCOME_CATEGORY_ID = st.secrets.get("SHEET_INCOME_CATEGORY_ID", "")
+SHEET_EXPENSE_CATEGORY_ID = st.secrets.get("SHEET_EXPENSE_CATEGORY_ID", "")
 
 
 def _normalize_option_text(value):
     return "".join(str(value or "").split()).casefold()
+
+
+def _get_option_subjects(options):
+    return list(
+        dict.fromkeys(
+            str(option.get("科目", "")).strip()
+            for option in (options or [])
+            if str(option.get("科目", "")).strip()
+        )
+    )
 
 
 def _normalize_believer_phone(value):
@@ -179,7 +170,7 @@ def fetch_receipt_records():
 
 
 @st.cache_data(ttl=60)
-def fetch_receipt_options():
+def fetch_receipt_options(category_sheet_id):
     """從受 API 金鑰保護的 GAS 端點讀取收入科目、規格與金額"""
     if not GAS_URL:
         st.error("未設定 GAS_URL，無法讀取收入科目金額。")
@@ -187,10 +178,17 @@ def fetch_receipt_options():
     if not GAS_API_KEY:
         st.error("未設定 GAS_API_KEY，無法讀取收入科目金額。")
         return None
+    if not category_sheet_id:
+        st.error("未設定 SHEET_INCOME_CATEGORY_ID，無法讀取收入科目金額。")
+        return None
     try:
         res = requests.post(
             GAS_URL,
-            json={"action": "listReceiptOptions", "apiKey": GAS_API_KEY},
+            json={
+                "action": "listReceiptOptions",
+                "apiKey": GAS_API_KEY,
+                "categorySheetId": category_sheet_id,
+            },
             timeout=10,
         )
         res.raise_for_status()
@@ -237,7 +235,7 @@ def fetch_receipt_options():
 
 
 @st.cache_data(ttl=60)
-def fetch_expense_options():
+def fetch_expense_options(category_sheet_id):
     """從受 API 金鑰保護的 GAS 端點讀取支出科目與規格"""
     if not GAS_URL:
         st.error("未設定 GAS_URL，無法讀取支出科目。")
@@ -245,10 +243,17 @@ def fetch_expense_options():
     if not GAS_API_KEY:
         st.error("未設定 GAS_API_KEY，無法讀取支出科目。")
         return None
+    if not category_sheet_id:
+        st.error("未設定 SHEET_EXPENSE_CATEGORY_ID，無法讀取支出科目。")
+        return None
     try:
         res = requests.post(
             GAS_URL,
-            json={"action": "listExpenseOptions", "apiKey": GAS_API_KEY},
+            json={
+                "action": "listExpenseOptions",
+                "apiKey": GAS_API_KEY,
+                "categorySheetId": category_sheet_id,
+            },
             timeout=10,
         )
         res.raise_for_status()
@@ -885,13 +890,21 @@ if menu_option == "一、信徒資料":
         ["查詢全家人資料", "新增信徒資料"],
     )
 elif menu_option == "二、收入收據":
-    submenu_option = st.sidebar.selectbox(
-        "收入類別：", list(INCOME_CATEGORIES)
+    income_subjects = _get_option_subjects(
+        fetch_receipt_options(SHEET_INCOME_CATEGORY_ID)
     )
+    selected_income_subject = st.sidebar.selectbox(
+        "收入科目：", income_subjects or ["無可用收入科目"]
+    )
+    submenu_option = selected_income_subject if income_subjects else None
 elif menu_option == "三、支出內容":
-    submenu_option = st.sidebar.selectbox(
-        "支出類別：", EXPENSE_CATEGORIES
+    expense_subjects = _get_option_subjects(
+        fetch_expense_options(SHEET_EXPENSE_CATEGORY_ID)
     )
+    selected_expense_subject = st.sidebar.selectbox(
+        "支出科目：", expense_subjects or ["無可用支出科目"]
+    )
+    submenu_option = selected_expense_subject if expense_subjects else None
 
 if st.sidebar.button("登出系統"):
     st.session_state.authenticated = False
@@ -1076,7 +1089,10 @@ elif menu_option == "一、信徒資料" and submenu_option == "新增信徒資�
 # 功能二：各類收據開立
 # -----------------------------------------------------------------------------
 elif menu_option == "二、收入收據":
-    st.header(f"🧾 收入收據｜{submenu_option}")
+    st.header(
+        "🧾 收入收據"
+        + (f"｜{submenu_option}" if submenu_option else "")
+    )
 
     col_l, col_r = st.columns([1, 1])
 
@@ -1119,29 +1135,13 @@ elif menu_option == "二、收入收據":
         r_address = st.text_input("地址", key="receipt_address")
         st.caption("輸入完整姓名並找到資料後，地址會自動帶出，仍可手動修改。")
 
-        receipt_options = fetch_receipt_options()
-        available_subjects = list(
-            dict.fromkeys(
-                str(option.get("科目", "")).strip()
-                for option in (receipt_options or [])
-                if str(option.get("科目", "")).strip()
-            )
-        )
-        category_subjects = {
-            _normalize_option_text(subject)
-            for subject in INCOME_CATEGORIES[submenu_option]
-        }
+        receipt_options = fetch_receipt_options(SHEET_INCOME_CATEGORY_ID)
         subject_options = [
             subject
-            for subject in available_subjects
-            if _normalize_option_text(subject) in category_subjects
+            for subject in _get_option_subjects(receipt_options)
+            if _normalize_option_text(subject)
+            == _normalize_option_text(submenu_option)
         ]
-        if available_subjects and not subject_options:
-            subject_options = available_subjects
-            st.warning(
-                f"收入科目金額工作表中的科目未對應「{submenu_option}」的預設清單，"
-                "目前先顯示工作表全部科目；請確認選取正確。"
-            )
         receipt_items = []
         if subject_options:
             if "receipt_item_count" not in st.session_state:
@@ -1408,8 +1408,11 @@ elif menu_option == "二、收入收據":
                 )
 
 elif menu_option == "三、支出內容":
-    st.header(f"💸 支出內容｜{submenu_option}")
-    expense_options = fetch_expense_options()
+    st.header(
+        "💸 支出內容"
+        + (f"｜{submenu_option}" if submenu_option else "")
+    )
+    expense_options = fetch_expense_options(SHEET_EXPENSE_CATEGORY_ID)
     matching_expenses = [
         option
         for option in (expense_options or [])
@@ -1532,7 +1535,7 @@ elif menu_option == "三、支出內容":
         save_expense = st.button(
             "🧾 登記支出並準備列印",
             type="primary",
-            disabled=not expense_items,
+            disabled=not expense_items or not submenu_option,
             key="save_expense_receipt",
         )
 
