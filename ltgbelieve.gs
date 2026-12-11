@@ -81,7 +81,7 @@ function getFinanceSpreadsheet() {
   return SpreadsheetApp.openById(FINANCE_SPREADSHEET_ID);
 }
 
-function getFinanceOptions(sheetName, incomeOptions, categorySheetId) {
+function getFinanceOptions(sheetName, categorySheetId) {
   if (typeof categorySheetId !== "string" || !categorySheetId.trim()) {
     throw new Error("缺少科目工作表的 Google Sheet ID。");
   }
@@ -106,24 +106,25 @@ function getFinanceOptions(sheetName, incomeOptions, categorySheetId) {
     );
   }
 
+  var currentSubject = "";
   return values.slice(1).reduce(function(options, row) {
-    var subject = String(row[subjectColumn] || "").trim();
-    if (!subject) {
+    var rowSubject = String(row[subjectColumn] || "").trim();
+    var specification = String(row[specificationColumn] || "").trim();
+    var amount = row[amountColumn];
+    if (rowSubject) {
+      currentSubject = rowSubject;
+    }
+
+    var hasOption = Boolean(rowSubject || specification) ||
+      (amount !== "" && amount !== null);
+    if (!currentSubject || !hasOption) {
       return options;
     }
-    if (incomeOptions) {
-      options.push({
-        "科目": subject,
-        "規格": String(row[specificationColumn] || "").trim(),
-        "金額": row[amountColumn]
-      });
-    } else {
-      options.push({
-        "科目": subject,
-        "規格": String(row[specificationColumn] || "").trim(),
-        "金額": row[amountColumn]
-      });
-    }
+    options.push({
+      "科目": currentSubject,
+      "規格": specification,
+      "金額": amount
+    });
     return options;
   }, []);
 }
@@ -354,7 +355,6 @@ function getReceiptRecords() {
 function getReceiptOptions(categorySheetId) {
   return getFinanceOptions(
     INCOME_OPTIONS_SHEET_NAME,
-    true,
     categorySheetId
   );
 }
@@ -657,7 +657,6 @@ function doPost(e) {
         status: "success",
         options: getFinanceOptions(
           EXPENSE_OPTIONS_SHEET_NAME,
-          false,
           contents.categorySheetId
         )
       });
