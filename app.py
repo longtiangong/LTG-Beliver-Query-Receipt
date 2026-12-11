@@ -890,13 +890,7 @@ if menu_option == "一、信徒資料":
         ["查詢全家人資料", "新增信徒資料"],
     )
 elif menu_option == "二、收入收據":
-    income_subjects = _get_option_subjects(
-        fetch_receipt_options(SHEET_INCOME_CATEGORY_ID)
-    )
-    selected_income_subject = st.sidebar.selectbox(
-        "收入科目：", income_subjects or ["無可用收入科目"]
-    )
-    submenu_option = selected_income_subject if income_subjects else None
+    income_receipt_options = fetch_receipt_options(SHEET_INCOME_CATEGORY_ID)
 elif menu_option == "三、支出內容":
     expense_subjects = _get_option_subjects(
         fetch_expense_options(SHEET_EXPENSE_CATEGORY_ID)
@@ -1089,10 +1083,7 @@ elif menu_option == "一、信徒資料" and submenu_option == "新增信徒資�
 # 功能二：各類收據開立
 # -----------------------------------------------------------------------------
 elif menu_option == "二、收入收據":
-    st.header(
-        "🧾 收入收據"
-        + (f"｜{submenu_option}" if submenu_option else "")
-    )
+    st.header("🧾 收入收據")
 
     col_l, col_r = st.columns([1, 1])
 
@@ -1135,20 +1126,15 @@ elif menu_option == "二、收入收據":
         r_address = st.text_input("地址", key="receipt_address")
         st.caption("輸入完整姓名並找到資料後，地址會自動帶出，仍可手動修改。")
 
-        receipt_options = fetch_receipt_options(SHEET_INCOME_CATEGORY_ID)
-        subject_options = [
-            subject
-            for subject in _get_option_subjects(receipt_options)
-            if _normalize_option_text(subject)
-            == _normalize_option_text(submenu_option)
-        ]
+        receipt_options = income_receipt_options
+        subject_options = _get_option_subjects(receipt_options)
         receipt_items = []
         if subject_options:
             if "receipt_item_count" not in st.session_state:
                 st.session_state["receipt_item_count"] = 1
 
             for item_index in range(st.session_state["receipt_item_count"]):
-                item_key_prefix = f"income_{submenu_option}_{item_index}"
+                item_key_prefix = f"income_{item_index}"
                 st.markdown(f"**選項明細 {item_index + 1}**")
                 item_subject = st.selectbox(
                     "科目",
@@ -1255,7 +1241,7 @@ elif menu_option == "二、收入收據":
 
             item_buttons = st.columns(2)
             if item_buttons[0].button(
-                "＋ 新增一筆科目", key="add_receipt_item"
+                "＋ 新增一筆選項明細", key="add_receipt_item"
             ):
                 st.session_state["receipt_item_count"] += 1
                 st.rerun()
@@ -1332,7 +1318,9 @@ elif menu_option == "二、收入收據":
                     "地址": r_address.strip(),
                     "辦理項目": "收入",
                     "收到金額": r_total,
-                    "類別": submenu_option,
+                    "類別": "、".join(
+                        dict.fromkeys(item["科目"] for item in receipt_items)
+                    ),
                     **item_values,
                     "系統備註": system_note,
                     "經手人備註": handler_note.strip(),
