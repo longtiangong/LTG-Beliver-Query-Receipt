@@ -1,13 +1,13 @@
 # 龍天宮信徒查詢及收據系統
 
-以 Streamlit 建置的信徒資料查詢、收據列印及收支彙整系統。信徒資料、收入與支出紀錄透過 Google Apps Script 與 Google 試算表存取。
+以 Streamlit 建置的信徒資料查詢、收據列印及收支彙整系統。信徒資料、收入與支出紀錄透過 Google Apps Script 與 Google 試算表存取；收據 PDF 儲存於設定的 Google Drive 資料夾。
 
 ## 功能
 
-- **信徒資料**：查詢同住家人資料、新增信徒資料。
-- **收入收據**：建立收入項目、計算金額、儲存收據並列印 A5 收執聯與存根聯。
-- **支出內容**：依支出科目及規格建立支出紀錄與收據。
-- **收支比較圖表**：按開立月份彙整收入、支出與系統備註，並提供科目及規格篩選。
+- **信徒資料**：輸入姓名確認信徒後，可用手機查找相同聯絡人的家人；沒有手機時可改用住址查找。也可新增信徒資料至 Google 試算表。
+- **收入收據**：選擇收入科目與規格、輸入人數及金額，建立收入紀錄與收據 PDF，並提供 A5 收執聯／存根聯預覽及列印。
+- **支出內容**：依支出科目選擇規格，輸入詳細內容與金額，建立支出紀錄及收據 PDF。
+- **收支比較圖表**：按開立月份彙整收入、支出及系統備註，分別顯示收支明細彙總與比較圖表，並提供科目、規格篩選。
 
 ## 程式結構
 
@@ -19,17 +19,22 @@
 
 建議使用 Python 3.10 或更新版本。
 
+### macOS（終端機）
+
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Windows PowerShell 啟用虛擬環境：
+### Windows（PowerShell）
 
 ```powershell
-.venv\Scripts\Activate.ps1
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+streamlit run app.py
 ```
 
 ## Streamlit Secrets 設定
