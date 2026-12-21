@@ -872,7 +872,7 @@ def run_app():
         "請選擇功能：",
         [
             "一、信徒資料",
-            "二、收入收據",
+            "二、收入內容",
             "三、支出內容",
             "四、收入與支出比較圖表",
         ],
@@ -884,7 +884,7 @@ def run_app():
             "信徒資料功能：",
             ["查詢全家人資料", "新增信徒資料"],
         )
-    elif menu_option == "二、收入收據":
+    elif menu_option == "二、收入內容":
         income_receipt_options = fetch_receipt_options(SHEET_INCOME_CATEGORY_ID)
     elif menu_option == "三、支出內容":
         expense_subjects = _get_option_subjects(

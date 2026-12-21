@@ -30,8 +30,8 @@ from app import (
 def render_finance_page(menu_option, submenu_option, income_receipt_options):
     # 功能二：各類收據開立
     # -----------------------------------------------------------------------------
-    if menu_option == "二、收入收據":
-        st.header("🧾 收入收據")
+    if menu_option == "二、收入內容":
+        st.header("💰 收入內容")
 
         col_l, col_r = st.columns([1, 1])
 
