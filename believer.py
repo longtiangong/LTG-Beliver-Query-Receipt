@@ -252,7 +252,7 @@ def run_standalone():
         st.session_state.authenticated = False
 
     if not st.session_state.authenticated:
-        st.title("⛩️ 龍天宮管理系統 - 登入")
+        st.title("⛩️ 龍天宮信徒資料查詢與新增系統- 登入")
         password = st.text_input("請輸入系統開啟密碼", type="password")
         if st.button("確認登入"):
             if password == st.secrets.get("SYSTEM_PASSWORD", ""):
