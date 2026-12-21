@@ -11,13 +11,14 @@
 
 ## 程式結構
 
-- `app.py`：Streamlit 入口、登入、側欄導覽及共用 Google Apps Script／收據工具。
-- `believer.py`：信徒資料查詢與新增頁面。
-- `finance.py`：收入內容、支出內容、收據列印及收支彙總圖表頁面。
+- `believer.py`：可獨立執行的信徒資料查詢與新增系統，包含登入及 Google Apps Script 存取功能。
+- `finance.py`：可獨立執行的收入內容、支出內容、收據列印及收支彙總圖表系統，包含登入及所需的 API／PDF 工具。
+- `app.py`：舊版整合入口；直接執行 `believer.py` 或 `finance.py` 不需要使用此檔。
 
 ## 安裝與啟動
 
 建議使用 Python 3.10 或更新版本。
+以下指令擇一執行；信徒與收支系統是兩個獨立的 Streamlit 應用程式。
 
 ### macOS（終端機）
 
@@ -25,7 +26,9 @@
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-streamlit run app.py
+streamlit run believer.py
+# 或執行收入與支出系統
+streamlit run finance.py
 ```
 
 ### Windows（PowerShell）
@@ -34,7 +37,9 @@ streamlit run app.py
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-streamlit run app.py
+streamlit run believer.py
+# 或執行收入與支出系統
+streamlit run finance.py
 ```
 
 ## Streamlit Secrets 設定

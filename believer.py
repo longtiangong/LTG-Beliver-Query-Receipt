@@ -1,12 +1,69 @@
+import re
+
 import pandas as pd
+import requests
 import streamlit as st
 
-from app import (
-    _normalize_believer_address,
-    _normalize_believer_phone,
-    fetch_believer_data,
-    save_believer_data,
-)
+GAS_URL = st.secrets.get("GAS_URL", "")
+
+
+def _normalize_believer_phone(value):
+    return re.sub(r"\D", "", str(value or ""))
+
+
+def _normalize_believer_address(value):
+    return "".join(str(value or "").split()).casefold()
+
+
+@st.cache_data(ttl=60)
+def fetch_believer_data():
+    """從 Google Sheet 抓取信徒資料"""
+    if not GAS_URL:
+        st.error("未設定 GAS_URL，無法讀取 Google Sheet。")
+        return None
+    try:
+        res = requests.get(GAS_URL, timeout=10)
+        res.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        st.error(f"讀取 Google Sheet 發生錯誤: {e}")
+        return None
+
+    try:
+        data = res.json()
+    except requests.exceptions.JSONDecodeError:
+        st.error(
+            "Google Apps Script 回應不是有效的 JSON。"
+            "請檢查 doGet 是否執行成功，並確認 Web App 已部署最新版本。"
+        )
+        return None
+
+    if isinstance(data, dict) and data.get("status") == "error":
+        st.error(f"Google Apps Script 讀取失敗：{data.get('message', '未知錯誤')}")
+        return None
+
+    if not isinstance(data, list):
+        st.error("Google Apps Script 回傳格式錯誤：預期為資料列清單。")
+        return None
+    return pd.DataFrame(data)
+
+
+def save_believer_data(payload):
+    """將新信徒資料發送至 Google Sheet"""
+    if not GAS_URL:
+        st.error("未設定 GAS_URL")
+        return False
+    try:
+        res = requests.post(GAS_URL, json=payload, timeout=10)
+        response = res.json()
+        if res.status_code == 200 and response.get("status") == "success":
+            st.cache_data.clear()  # 清除快取以刷新資料
+            return response
+        else:
+            st.error(f"寫入失敗：{res.text}")
+            return False
+    except Exception as e:
+        st.error(f"寫入發生例外狀況: {e}")
+        return False
 
 
 def render_believer_page(submenu_option):
@@ -185,3 +242,37 @@ def render_believer_page(submenu_option):
                     st.rerun()
 
     # -----------------------------------------------------------------------------
+
+
+def run_standalone():
+    st.set_page_config(
+        page_title="龍天宮信徒資料", page_icon="⛩️", layout="wide"
+    )
+    if "authenticated" not in st.session_state:
+        st.session_state.authenticated = False
+
+    if not st.session_state.authenticated:
+        st.title("⛩️ 龍天宮管理系統 - 登入")
+        password = st.text_input("請輸入系統開啟密碼", type="password")
+        if st.button("確認登入"):
+            if password == st.secrets.get("SYSTEM_PASSWORD", ""):
+                st.session_state.authenticated = True
+                st.rerun()
+            else:
+                st.error("密碼不正確，請重新輸入。")
+        st.stop()
+
+    st.sidebar.title("⛩️ 龍天宮信徒資料")
+    submenu_option = st.sidebar.radio(
+        "信徒資料功能：",
+        ["查詢全家人資料", "新增信徒資料"],
+    )
+    if st.sidebar.button("登出系統"):
+        st.session_state.authenticated = False
+        st.rerun()
+
+    render_believer_page(submenu_option)
+
+
+if __name__ == "__main__":
+    run_standalone()
