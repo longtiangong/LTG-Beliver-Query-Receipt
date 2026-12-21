@@ -71,27 +71,27 @@ def render_believer_page(submenu_option):
     # -----------------------------------------------------------------------------
     if submenu_option == "查詢全家人資料":
         st.header("🔍 查詢全家人資料")
+        if "believer_data_unlocked" not in st.session_state:
+            st.session_state.believer_data_unlocked = False
+
+        if not st.session_state.believer_data_unlocked:
+            st.warning("⚠️ 檢閱詳細信徒資料需要輸入第二重密碼")
+            sec_pwd = st.text_input(
+                "請輸入第二重解鎖密碼：", type="password", key="sec_pwd_input"
+            )
+            if st.button("驗證密碼並解鎖資料"):
+                if sec_pwd == st.secrets.get("DATA_PASSWORD", ""):
+                    st.session_state.believer_data_unlocked = True
+                    st.success("解鎖成功！")
+                    st.rerun()
+                else:
+                    st.error("第二重密碼錯誤！")
+            st.stop()
+
         search_name = st.text_input(
             "請輸入信徒姓名進行查詢：", key="believer_query_name"
         ).strip()
-        if "data_unlocked" not in st.session_state:
-            st.session_state.data_unlocked = False
-
         if search_name:
-            if not st.session_state.data_unlocked:
-                st.warning("⚠️ 檢閱詳細信徒資料需要輸入第二重密碼")
-                sec_pwd = st.text_input(
-                    "請輸入第二重解鎖密碼：", type="password", key="sec_pwd_input"
-                )
-                if st.button("驗證密碼並解鎖資料"):
-                    if sec_pwd == st.secrets.get("DATA_PASSWORD", ""):
-                        st.session_state.data_unlocked = True
-                        st.success("解鎖成功！")
-                        st.rerun()
-                    else:
-                        st.error("第二重密碼錯誤！")
-                st.stop()
-
             df = fetch_believer_data()
             if df is None:
                 st.stop()
@@ -269,6 +269,7 @@ def run_standalone():
     )
     if st.sidebar.button("登出系統"):
         st.session_state.authenticated = False
+        st.session_state.believer_data_unlocked = False
         st.rerun()
 
     render_believer_page(submenu_option)
